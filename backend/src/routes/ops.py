@@ -30,6 +30,11 @@ def workflow():
         "observation": contract.Observation.model_json_schema(),
         "parameters": contract.Parameters.model_json_schema(),
         "handoff_rule": decision.RULE,
+        "spares": {
+            "resource": f"/api/{contract.SPARES_RESOURCE}",
+            "stock_quantile": contract.SPARES_STOCK_QUANTILE,
+            "rules": contract.SPARES_RULES,
+        },
     }
 
 

@@ -12,6 +12,17 @@ RESOURCE = 'headset-shifts'
 SAMPLE_FILE = 'headset-rack-w24.csv'
 MIN_ROWS = 35
 
+SPARES_RESOURCE = 'spares'
+SPARES_STOCK_QUANTILE = 0.9
+SPARES_RULES = {
+    'censored_shift': '缺件停修的班次只报已修数，作为故障数下限；积压报齐后按该班次实数重估。',
+    'stock_target': '各库按下一班故障件数的九成分位备货。',
+    'confirmation': '采购确认的总量照收，未到货的先改拨给有缺口的库。',
+    'concurrency': '分批到货与改拨并发：先入库的留在收货库，改拨先确认的按新去向收货。',
+    'requisition': '新单只补现货和在途都填不上的缺口。',
+    'idempotency': '重试不重复收货，回读能查到补货用的预测和库存。',
+}
+
 
 class Observation(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False, strict=True)

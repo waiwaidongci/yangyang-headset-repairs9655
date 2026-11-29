@@ -17,3 +17,8 @@ class RunState(StrEnum):
 class Verdict(StrEnum):
     APPROVE = "approve"
     REJECT = "reject"
+
+
+class OrderKind(StrEnum):
+    CONFIRMED = "confirmed"
+    REQUISITION = "requisition"

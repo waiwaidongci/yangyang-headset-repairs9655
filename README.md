@@ -55,6 +55,20 @@ curl --fail http://127.0.0.1:18237/api/auth/login \
 
 调优字段为 `regularization`。可查阅 `backend/src/domain/algorithm.py` 中的拟合、指标和导出字段。`fixture.py` 固定模拟数据随机种子，作业保存输入哈希及算法参数。演示数据用于验证代码和交接流程，门槛为该模拟团队的验收设置。
 
+## 备件补货
+
+`/api/spares` 在预测基础上排备件计划。所有写操作需 `analyst`，读取对任意登录角色开放。
+
+1. 建库：`POST /api/spares/warehouses`（`code`、`name`、`on_hand`）。
+2. 记班次：`POST /api/spares/warehouses/{id}/shifts`。缺件停修的班次置 `stopped_for_parts=true`，`repaired` 作为故障数下限；积压报齐后 `PUT /api/spares/shifts/{id}/backlog` 写入该班次实数 `actual_failures`。
+3. 预测：`POST /api/spares/forecasts` 用截尾泊松回归拟合并按每库下一班画像给出故障件数预测与九成分位库存目标。`GET /api/spares/forecasts/latest` 回读最新版本，`gap` 为扣除现货和在途后的待补缺口。
+4. 采购确认：`POST /api/spares/orders/confirm` 照收确认总量，按各库缺口分配，分不完的留在 `unallocated`。
+5. 改拨：`POST /api/spares/orders/{id}/reallocations` 把未到货数量改拨给仍有缺口的库。先入库的留在收货库；改拨先确认的按新去向收货。
+6. 分批到货：`POST /api/spares/orders/{id}/receipts` 按去向分批入库。相同 `Idempotency-Key` 重试不重复收货。
+7. 补单：`POST /api/spares/orders/requisition` 只补现货和在途都填不上的缺口。
+
+`GET /api/spares/orders/{id}` 与 `GET /api/spares/forecasts/{id}` 保存补货所用的预测与库存快照，供回读核对。实现见 `backend/src/domain/spares.py`（截尾似然与分位目标）、`backend/src/services/spares.py`（订单、改拨、收货）与 `backend/migrations/003_spares.sql`。
+
 ## 源码
 
 - `backend/src/domain/` 定义观测、算法、复核门槛和样本。
